@@ -1,1 +1,315 @@
-# console-guard
+# Console Guard
+
+A Chrome extension that makes it obvious which cloud account and environment you're in.
+It works on the **AWS Console**, the **Google Cloud console** and the **Azure Portal**.
+
+![AWS console with a red PROD banner](store/screenshots/1-aws-prod.png)
+
+- **Detects the account**: AWS account ID, alias and role (including IAM Identity Center / SSO
+  permission sets), Google Cloud project ID and name, Azure subscription and directory.
+- **Your rules decide the environment.** Map account IDs, project IDs, subscription IDs or
+  name patterns (regex) to an environment label and color: prod = red, staging = amber,
+  dev = green, or anything else you define.
+- **Banner and header tint.** A fixed banner at the top of the page shows the environment,
+  account alias, ID and role. The console header is tinted the same color, and prod can draw a
+  colored frame around the whole window.
+- **Confirm mode for prod.** Clicking a button such as *Delete*, *Terminate*, *Destroy* or
+  *Remove* first opens a confirmation dialog that names the account.
+- **Toolbar badge** with the environment's short label and color.
+- **Share one config with your team**: import and export rules as JSON.
+- **Private**: settings live in `chrome.storage.sync`. There are no network requests and no
+  analytics. See [PRIVACY.md](PRIVACY.md).
+
+| Confirm mode | Popup |
+|---|---|
+| ![Confirmation dialog](store/screenshots/2-confirm.png) | ![Popup](store/screenshots/popup.png) |
+
+## Install from source
+
+You need Node.js 20 or newer and Chrome 116 or newer.
+
+```bash
+git clone https://github.com/GavinDPinto/console-guard.git
+```
+
+```bash
+cd console-guard
+```
+
+```bash
+npm ci
+```
+
+```bash
+npm run build
+```
+
+Then load the extension:
+
+1. Open `chrome://extensions`.
+2. Turn on **Developer mode** (top right).
+3. Click **Load unpacked** and choose the `dist/` folder.
+4. Reload any console tabs that were already open.
+
+The settings page opens on first install. To update later, run `git pull`, then
+`npm run build`, then click the reload icon on the extension's card in `chrome://extensions`.
+
+## Using it
+
+### Environments and rules
+
+Open **Settings** from the toolbar popup, or right-click the icon and choose **Options**.
+
+- **Environments** have a label (shown in the banner), a color, a badge text of up to
+  4 characters, and two switches:
+  - **Confirm**: ask before destructive clicks.
+  - **Frame**: outline the whole window.
+- **Rules** are checked from top to bottom, and the first match wins. Each rule has:
+  - **Cloud**: AWS, Google Cloud, Azure, or any.
+  - **Match**:
+    - **Exact** takes one or more values separated by commas or new lines. Matching ignores
+      case, and AWS IDs can be written with or without dashes.
+    - **Regex** takes a JavaScript regular expression, matched without regard to case.
+  - **Field**: which detected value to compare (see the table below).
+  - **Alias** (optional): a friendly name to show in the banner.
+
+| Field | AWS | Google Cloud | Azure |
+|---|---|---|---|
+| ID | account ID | project ID | subscription ID |
+| Name / alias | account alias | project name | subscription name |
+| Role / user | role or permission set, and session or IAM user | signed-in email | signed-in user |
+| Directory / org | – | organization ID | directory name and tenant domain |
+| Any field | all of the above | | |
+
+The quickest way to add a rule is from a console tab:
+
+1. Click the toolbar icon.
+2. Choose **Classify this account**.
+
+The settings page opens with a rule for that account already filled in. To check your rules,
+use **Test your rules** on the settings page: type an ID or name and it shows which rule
+matches.
+
+A fresh install comes with three starter rules that match whole words in any field:
+
+- `prod`, `production` or `prd` → PROD
+- `staging`, `stage`, `stg`, `preprod` or `uat` → STAGING
+- `dev`, `development`, `sandbox` or `test` → DEV
+
+These rules only see names. For accounts with plain numeric IDs, add ID rules above them.
+
+Accounts that no rule matches get a grey **UNCLASSIFIED** banner. You can turn this off.
+
+### Confirm mode
+
+Confirm mode is on when both of these are true:
+
+- the matched environment has **Confirm** ticked, and
+- confirm mode is enabled for that cloud.
+
+It then catches clicks on buttons, links and menu items whose label contains one of the
+destructive words. The default words are delete, terminate, destroy and remove, and you can
+change them. It holds the click back and opens a dialog. If you choose **Continue**, it
+replays the click. You can also require typing the environment label (for example `PROD`)
+before continuing.
+
+Some details:
+
+- After you confirm, other destructive clicks are allowed through for 10 seconds without
+  asking again. This avoids asking twice when **Delete** opens the console's own "type
+  *delete* to confirm" dialog.
+- Only real user clicks are caught. Clicks generated by page scripts and keyboard-only
+  shortcuts are not.
+- Matching uses whole words: "Undelete" and "Deleted items" are not caught.
+- Labels longer than 80 characters are ignored, so large containers don't match.
+
+### Banner layout
+
+By default the banner is 24 px tall and sits on top of the console. It doesn't block clicks:
+anything under it can still be clicked, and the banner fades while your pointer is over it.
+You can move it to the bottom of the window, or hide it on one page from the popup.
+
+**Make room for the banner** (experimental) pushes the console down instead of covering it.
+It moves the console's fixed and full-height layouts below the banner. The catch: menus that
+position themselves using window coordinates may open about 24 px lower than they should.
+
+![Banner with "make room" enabled](store/screenshots/6-aws-reserve-space.png)
+
+### Per-cloud switches
+
+You can turn each feature on or off separately for AWS, Google Cloud and Azure:
+
+- the whole extension
+- the banner
+- the header tint
+- confirm mode
+- the toolbar badge
+
+## Sharing a config with your team
+
+1. One person sets up environments and rules.
+2. They click **Export JSON** and commit the file somewhere the team can reach.
+3. Everyone else chooses **Import JSON…**, reviews the result, and clicks **Save**.
+
+There are two import modes:
+
+- **Merge** adds the file's rules and environments to yours. Where the file has a rule with
+  the same id, or the same cloud, match type, field and pattern, the file's version replaces
+  yours.
+- **Replace** swaps your environments and rules for the file's.
+
+Imports are all-or-nothing: if any entry is invalid, nothing changes and the errors are listed.
+
+For a complete example, see [`examples/team-config.json`](examples/team-config.json). The
+format is:
+
+```jsonc
+{
+  "format": "console-guard",
+  "version": 1,
+  "environments": [
+    { "id": "prod", "label": "PROD", "color": "#d32f2f", "badge": "PROD", "confirmDestructive": true, "frame": true }
+  ],
+  "rules": [
+    {
+      "id": "aws-prod",             // optional; used to update the rule on merge
+      "cloud": "aws",               // aws | gcp | azure | any
+      "matchType": "exact",         // exact | regex
+      "field": "id",                // id | name | role | directory | any
+      "pattern": "1111-2222-3333, 444455556666",
+      "envId": "prod",
+      "alias": "Payments prod"      // optional
+    }
+  ],
+  // Optional sections. When present, they replace your local values.
+  "clouds": { "aws": { "enabled": true, "banner": true, "headerTint": true, "confirmMode": true, "badge": true } },
+  "banner": { "position": "top", "showUnmatched": true, "reserveSpace": false },
+  "confirm": { "words": ["delete", "terminate", "destroy", "remove"], "requireTyping": false }
+}
+```
+
+Chrome sync storage holds about 100 KB, which is roughly 400–800 rules. To keep the config
+small, put many IDs in one exact rule.
+
+## How detection works
+
+Each cloud has its own detector in `src/detectors/`. A detector is a list of independent
+*strategies*. Each strategy reads one signal and runs inside its own `try/catch`, so if a
+redesign breaks one strategy, the others still work. Results are merged in priority order.
+
+| Cloud | Signals, in priority order |
+|---|---|
+| AWS | 1. `awsc-session-data` meta tag. 2. Account menu in the navigation bar (current and legacy markup). 3. Multi-session host name (`123456789012-xxxx.us-east-1.console…`). 4. The `aws-userInfo` cookie. |
+| Google Cloud | 1. `?project=` and `organizationId=` in the URL, or `/projects/<id>/` in the path. 2. Project switcher. 3. Page title. 4. Google account chip (email). |
+| Azure | 1. Subscription ID and tenant from the URL (including encoded resource IDs). 2. Avatar menu (directory and user). 3. Essentials panel (subscription name). |
+
+The AWS cookie is shared by every console tab. With AWS multi-session, it can describe a
+different session than the current tab. So the cookie only fills in missing values, and it is
+dropped entirely if its account ID disagrees with the page.
+
+The console pages are single-page apps, so the content script re-detects in these cases:
+
+- the DOM changes (a `MutationObserver`, debounced to 250 ms and capped at 1 s)
+- `popstate` or `hashchange` fires
+- the URL changes (checked once per second, to catch `pushState`)
+- the tab becomes visible again
+
+If the page removes the banner, it is re-attached. When nothing can be detected, the
+extension shows nothing and keeps trying.
+
+### Known limitations
+
+- **The test fixtures are hand-built.** The HTML in `test/fixtures/` is a trimmed
+  reconstruction of each console's markup, with fake IDs. It is not a capture of live pages.
+  The URL and cookie signals follow documented or long-stable formats. The DOM selectors are
+  best-effort, and consoles change their markup. When a selector stops working, the other
+  signals usually still identify the account. [`test/fixtures/README.md`](test/fixtures/README.md)
+  explains how to capture and anonymize a real page to add a fixture.
+- **Iframes on other domains are not covered.** Confirm mode runs in console iframes on the
+  same domains. Some Azure blades load from `*.reactblade.portal.azure.net`, which is not
+  covered.
+- **Only the main domains are covered.** The extension runs on the commercial AWS, Google
+  Cloud and Azure domains. For AWS GovCloud (`console.amazonaws-us-gov.com`), AWS China
+  (`console.amazonaws.cn`) or Azure Government (`portal.azure.us`):
+  1. Add the domain to `content_scripts.matches` in `src/manifest.json`.
+  2. Add it to the detector's `matchesHost`.
+  3. Rebuild.
+
+## Permissions
+
+| Permission | Why |
+|---|---|
+| `storage` | Save your settings (`chrome.storage.sync`) and each tab's detected status for the badge (`chrome.storage.session`). |
+| Content script on `https://*.console.aws.amazon.com/*`, `https://console.cloud.google.com/*` and `https://*.portal.azure.com/*` | Read the account from the console page and draw the banner. |
+
+There are no `host_permissions`, no `tabs` permission and no remote code.
+`test/manifest.test.ts` fails if permissions are added.
+
+## Development
+
+```bash
+npm test
+```
+
+Runs the unit tests (Vitest and jsdom).
+
+```bash
+npm run typecheck
+```
+
+Runs the TypeScript compiler in check-only mode.
+
+```bash
+npm run build
+```
+
+Builds the extension into `dist/`.
+
+```bash
+npm run package
+```
+
+Runs the typecheck, the tests and the build, then writes `release/console-guard-<version>.zip`.
+
+```bash
+npm run test:e2e
+```
+
+Loads `dist/` into real Chromium and runs checks against the fixtures served at the real
+console URLs. This needs Playwright with Chromium installed. Playwright is not a dependency.
+
+```bash
+npm run screenshots
+```
+
+Runs the same checks and also writes `store/screenshots/*.png`.
+
+The source is laid out like this:
+
+```
+src/
+  detectors/    aws.ts, gcp.ts, azure.ts: one isolated detector per cloud
+  shared/       rules (matching), settings (defaults, validation, import/export),
+                storage (chunked chrome.storage.sync), color helpers, message types
+  content/      guard.ts (detect → resolve → render loop), ui.ts (banner, frame,
+                dialog in a shadow root), confirm.ts (click interception)
+  background/   service worker: per-tab badge, relays status to console iframes
+  popup/        toolbar popup
+  options/      settings page
+scripts/        build.mjs (Vite → dist/ and zip), zip.mjs, e2e.mjs, icons.mjs
+test/           unit tests and fixtures/
+store/          Chrome Web Store listing text and screenshots
+```
+
+The content script is built as a single classic script (IIFE), because content scripts can't
+be ES modules. The output is deliberately not minified, so store reviewers and your security
+team can read exactly what runs on your consoles.
+
+## Releasing to the Chrome Web Store
+
+1. Bump `version` in `package.json`. The manifest version is taken from it.
+2. Run `npm run package` and upload `release/console-guard-<version>.zip`.
+3. Fill in the listing from [`store/listing.md`](store/listing.md). Use the 1280×800 images
+   in `store/screenshots/`.
+4. For the privacy policy URL, use the hosted [`PRIVACY.md`](PRIVACY.md), for example
+   `https://github.com/GavinDPinto/console-guard/blob/main/PRIVACY.md`.
