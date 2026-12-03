@@ -1,0 +1,45 @@
+<!-- url: https://us-east-1.console.aws.amazon.com/ec2/home?region=us-east-1#Instances: -->
+<!-- cookie: noflush_Region=us-east-1; aws-userInfo=%7B%22alias%22%3A%22acme-prod%22%2C%22arn%22%3A%22arn%3Aaws%3Asts%3A%3A123456789012%3Aassumed-role%2FAWSReservedSSO_AdministratorAccess_0123456789abcdef%2Fjane%40example.com%22%2C%22username%22%3A%22assumed-role%252FAWSReservedSSO_AdministratorAccess_0123456789abcdef%252Fjane%2540example.com%22%2C%22issuer%22%3A%22https%3A%2F%2Facme.awsapps.com%2Fstart%2F%23%2Fsaml%2Fcustom%2F%22%2C%22signinType%22%3A%22PUBLIC%22%7D -->
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Instances | EC2 | us-east-1</title>
+</head>
+<body>
+  <div id="awsc-navigation-container">
+    <div id="h">
+      <header id="awsc-top-navigation" data-testid="awsc-nav-header">
+        <nav aria-label="Global">
+          <a href="/console/home?region=us-east-1" data-testid="awsc-nav-logo" aria-label="AWS Console Home"></a>
+          <button data-testid="awsc-nav-services-menu-button" aria-label="Services">Services</button>
+          <div data-testid="awsc-nav-search"><input type="search" placeholder="Search"></div>
+          <button data-testid="more-menu__awsc-nav-regions-menu-button">N. Virginia</button>
+          <button data-testid="awsc-nav-account-menu-button" aria-haspopup="true" aria-expanded="false">
+            <span title="AdministratorAccess/jane@example.com @ acme-prod">
+              <span>AdministratorAccess/jane@example.com @ acme-prod</span>
+            </span>
+          </button>
+        </nav>
+        <div id="menu--account" role="menu" data-testid="account-detail-menu" hidden>
+          <div>
+            <span>Account ID:</span>
+            <span data-testid="awsc-copy-accountid">1234-5678-9012</span>
+          </div>
+          <div><span>Federated user:</span><span>AWSReservedSSO_AdministratorAccess_0123456789abcdef/jane@example.com</span></div>
+          <a href="/billing/home" role="menuitem">Billing and Cost Management</a>
+          <button role="menuitem">Sign out</button>
+        </div>
+      </header>
+    </div>
+  </div>
+  <div id="app">
+    <main>
+      <h1>Instances (3)</h1>
+      <p>Order 4321-8765-1111 is unrelated noise that must not be picked up as an account ID.</p>
+      <button>Launch instances</button>
+      <button>Terminate instance</button>
+    </main>
+  </div>
+</body>
+</html>
