@@ -1,0 +1,28 @@
+{
+  "name": "console-guard",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Chrome extension that makes it obvious which cloud account/environment you're in (AWS, Google Cloud, Azure).",
+  "type": "module",
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "package": "npm run typecheck && npm test && node scripts/build.mjs --zip",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:e2e": "node scripts/e2e.mjs",
+    "screenshots": "node scripts/e2e.mjs --screenshots",
+    "icons": "node scripts/icons.mjs"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "devDependencies": {
+    "@types/chrome": "^0.3.7",
+    "@types/node": "^26.6.6",
+    "jsdom": "^30.1.3",
+    "typescript": "^5.9.3",
+    "vite": "^8.3.5",
+    "vitest": "^5.1.0"
+  }
+}
