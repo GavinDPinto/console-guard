@@ -1,0 +1,75 @@
+{
+  "format": "console-guard",
+  "version": 1,
+  "environments": [
+    { "id": "prod", "label": "PROD", "color": "#d32f2f", "badge": "PROD", "confirmDestructive": true, "frame": true },
+    { "id": "staging", "label": "STAGING", "color": "#f59e0b", "badge": "STG", "confirmDestructive": false, "frame": false },
+    { "id": "dev", "label": "DEV", "color": "#16a34a", "badge": "DEV", "confirmDestructive": false, "frame": false },
+    { "id": "security", "label": "SECURITY", "color": "#7c3aed", "badge": "SEC", "confirmDestructive": true, "frame": true }
+  ],
+  "rules": [
+    {
+      "id": "aws-prod-accounts",
+      "cloud": "aws",
+      "matchType": "exact",
+      "field": "id",
+      "pattern": "1111-2222-3333, 444455556666",
+      "envId": "prod",
+      "alias": "Payments prod"
+    },
+    {
+      "id": "aws-security-account",
+      "cloud": "aws",
+      "matchType": "exact",
+      "field": "id",
+      "pattern": "777788889999",
+      "envId": "security",
+      "alias": "Security tooling"
+    },
+    {
+      "id": "aws-readonly-is-staging-color",
+      "cloud": "aws",
+      "matchType": "regex",
+      "field": "role",
+      "pattern": "^ReadOnly",
+      "envId": "staging"
+    },
+    {
+      "id": "gcp-prod-projects",
+      "cloud": "gcp",
+      "matchType": "regex",
+      "field": "id",
+      "pattern": "^acme-.*-prod(-\\d+)?$",
+      "envId": "prod"
+    },
+    {
+      "id": "azure-prod-subscriptions",
+      "cloud": "azure",
+      "matchType": "exact",
+      "field": "id",
+      "pattern": "3f2504e0-4f89-11d3-9a0c-0305e82c3301",
+      "envId": "prod",
+      "alias": "Contoso Payments"
+    },
+    {
+      "id": "azure-dev-tenant",
+      "cloud": "azure",
+      "matchType": "regex",
+      "field": "directory",
+      "pattern": "^contoso[- ]?dev",
+      "envId": "dev"
+    },
+    {
+      "id": "anything-named-prod",
+      "cloud": "any",
+      "matchType": "regex",
+      "field": "any",
+      "pattern": "(^|[^a-z0-9])(prod|production|prd)([^a-z0-9]|$)",
+      "envId": "prod"
+    }
+  ],
+  "confirm": {
+    "words": ["delete", "terminate", "destroy", "remove", "purge", "drop"],
+    "requireTyping": true
+  }
+}
