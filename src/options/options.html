@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Console Guard settings</title>
+    <link rel="stylesheet" href="./options.css" />
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="brand">
+        <img src="../icons/icon-48.png" width="28" height="28" alt="" />
+        <h1>Console Guard</h1>
+      </div>
+      <div class="save">
+        <span id="save-status" class="status" role="status" aria-live="polite"></span>
+        <button type="button" id="revert" class="secondary">Revert</button>
+        <button type="button" id="save" class="primary">Save</button>
+      </div>
+    </header>
+
+    <main>
+      <p class="intro">
+        Console Guard detects which AWS account, Google Cloud project or Azure subscription you're in, matches it against
+        your rules, and shows a colored banner. Settings sync through your Chrome profile. Nothing is sent anywhere else.
+      </p>
+
+      <section aria-labelledby="env-title">
+        <h2 id="env-title">Environments</h2>
+        <p class="hint">Labels and colors that rules point to. "Confirm" asks before destructive clicks; "Frame" outlines the whole window.</p>
+        <div class="table-wrap"><table id="env-table" class="grid"></table></div>
+        <button type="button" id="add-env" class="secondary">Add environment</button>
+      </section>
+
+      <section aria-labelledby="rules-title">
+        <h2 id="rules-title">Rules</h2>
+        <p class="hint">
+          Checked top to bottom; the first match wins. <b>Exact</b> takes one or more values separated by commas or new lines
+          (AWS IDs may include dashes). <b>Regex</b> is a JavaScript regular expression, case-insensitive.
+        </p>
+        <div id="rules-list" class="rules"></div>
+        <button type="button" id="add-rule" class="secondary">Add rule</button>
+
+        <details class="tester">
+          <summary>Test your rules</summary>
+          <div class="tester-grid">
+            <label>Cloud <select id="test-cloud"></select></label>
+            <label>ID <input id="test-id" placeholder="123456789012 / my-project / subscription GUID" /></label>
+            <label>Name / alias <input id="test-name" placeholder="acme-prod" /></label>
+            <label>Role / user <input id="test-role" placeholder="AdministratorAccess" /></label>
+            <label>Directory <input id="test-dir" placeholder="contoso.onmicrosoft.com" /></label>
+          </div>
+          <p id="test-result" class="test-result" role="status" aria-live="polite"></p>
+        </details>
+      </section>
+
+      <section aria-labelledby="clouds-title">
+        <h2 id="clouds-title">Clouds</h2>
+        <div class="table-wrap"><table id="cloud-table" class="grid"></table></div>
+      </section>
+
+      <section aria-labelledby="banner-title">
+        <h2 id="banner-title">Banner and confirm mode</h2>
+        <div class="fields">
+          <fieldset>
+            <legend>Banner position</legend>
+            <label class="inline"><input type="radio" name="position" value="top" /> Top</label>
+            <label class="inline"><input type="radio" name="position" value="bottom" /> Bottom</label>
+          </fieldset>
+          <label class="inline">
+            <input type="checkbox" id="reserve-space" />
+            Make room for the banner instead of covering the top of the console (experimental: some menus may open
+            slightly out of place)
+          </label>
+          <label class="inline">
+            <input type="checkbox" id="show-unmatched" />
+            Show a grey "UNCLASSIFIED" banner when no rule matches
+          </label>
+          <label>
+            Destructive words (comma separated)
+            <input id="words" placeholder="delete, terminate, destroy, remove" />
+          </label>
+          <label class="inline">
+            <input type="checkbox" id="require-typing" />
+            Require typing the environment label (e.g. PROD) to continue
+          </label>
+        </div>
+      </section>
+
+      <section aria-labelledby="share-title">
+        <h2 id="share-title">Share with your team</h2>
+        <p class="hint">
+          Export a JSON file, commit it somewhere your team can reach, and have everyone import it. Imports are checked first;
+          an invalid file changes nothing.
+        </p>
+        <div class="row">
+          <button type="button" id="export" class="secondary">Export JSON</button>
+          <button type="button" id="copy" class="secondary">Copy JSON</button>
+        </div>
+        <div class="row">
+          <label class="inline">
+            Import mode
+            <select id="import-mode">
+              <option value="merge">Merge (add and update rules)</option>
+              <option value="replace">Replace (use only the file's rules)</option>
+            </select>
+          </label>
+          <label class="file secondary button">
+            Import JSON…
+            <input type="file" id="import-file" accept="application/json,.json" hidden />
+          </label>
+        </div>
+        <div id="import-result" class="import-result" role="status" aria-live="polite"></div>
+        <div class="row danger-zone">
+          <button type="button" id="reset" class="secondary">Reset to defaults</button>
+        </div>
+      </section>
+    </main>
+    <script type="module" src="./options.ts"></script>
+  </body>
+</html>
